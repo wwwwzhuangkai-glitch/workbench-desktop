@@ -1,0 +1,29 @@
+# ── Build artifacts ──
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+build/
+out/
+release/
+backend/dist/
+backend/build/
+backend/frontend_dist/
+
+# ── Database ──
+*.db
+*.sqlite
+
+# ── Secrets / sensitive ──
+.env
+test_tal*.py
+backend/test_tal*.py
+
+# ── OS / IDE ──
+.DS_Store
+
+# ── Imported question data images ──
+backend/app/static/images/*/

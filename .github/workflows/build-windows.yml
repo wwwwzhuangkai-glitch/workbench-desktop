@@ -1,0 +1,86 @@
+name: Build Windows Installer
+
+on:
+  push:
+    tags:
+      - 'v*'          # Trigger on version tags like v2.0.1
+  workflow_dispatch:    # Allow manual trigger from GitHub UI
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    
+    steps:
+      # ── Checkout ─────────────────────────────────────────────
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── Node.js ──────────────────────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install root dependencies (Electron)
+        run: npm ci
+
+      # ── Frontend Build ───────────────────────────────────────
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Copy frontend dist to backend
+        shell: pwsh
+        run: |
+          if (Test-Path backend/frontend_dist) { Remove-Item -Recurse -Force backend/frontend_dist }
+          Copy-Item -Recurse frontend/dist backend/frontend_dist
+
+      # ── Python Backend ───────────────────────────────────────
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install backend Python dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Build backend with PyInstaller
+        working-directory: backend
+        run: pyinstaller workbench.spec --clean --noconfirm
+
+      # ── Pandoc (Windows binary) ──────────────────────────────
+      - name: Download Pandoc for Windows
+        shell: pwsh
+        run: |
+          $pandocVersion = "3.6.4"
+          $url = "https://github.com/jgm/pandoc/releases/download/$pandocVersion/pandoc-$pandocVersion-windows-x86_64.zip"
+          Invoke-WebRequest -Uri $url -OutFile pandoc.zip
+          Expand-Archive pandoc.zip -DestinationPath pandoc-tmp
+          New-Item -ItemType Directory -Force -Path backend/dist/workbench-backend/pandoc
+          Copy-Item "pandoc-tmp/pandoc-$pandocVersion/pandoc.exe" backend/dist/workbench-backend/pandoc/
+
+      # ── Electron Builder (Windows) ───────────────────────────
+      - name: Build Windows installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win --x64
+
+      # ── Upload Artifact ──────────────────────────────────────
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: |
+            release/*.exe
+            release/*.msi
+          if-no-files-found: warn
