@@ -7,6 +7,8 @@ import {
   EyeOutlined,
   ReloadOutlined,
   DownloadOutlined,
+  LeftOutlined,
+  RightOutlined,
 } from '@ant-design/icons'
 import { useParams } from 'react-router-dom'
 import { api } from '@/api/client'
@@ -321,6 +323,33 @@ export default function ProofreadWorkbench() {
             ) : (
               <>题目预览</>
             )}
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span style={{ fontSize: 10, opacity: 0.8, marginRight: 4, textTransform: 'none', letterSpacing: 0 }}>
+                {selectedUnitId ? `${units.findIndex(u => u.id === selectedUnitId) + 1}/${units.length}` : ''}
+              </span>
+              <Button
+                size="small"
+                type="text"
+                icon={<LeftOutlined style={{ fontSize: 10 }} />}
+                disabled={!selectedUnitId || units.findIndex(u => u.id === selectedUnitId) <= 0}
+                onClick={() => {
+                  const idx = units.findIndex(u => u.id === selectedUnitId)
+                  if (idx > 0) handleSelectUnit(units[idx - 1].id)
+                }}
+                style={{ width: 24, height: 24, minWidth: 24 }}
+              />
+              <Button
+                size="small"
+                type="text"
+                icon={<RightOutlined style={{ fontSize: 10 }} />}
+                disabled={!selectedUnitId || units.findIndex(u => u.id === selectedUnitId) >= units.length - 1}
+                onClick={() => {
+                  const idx = units.findIndex(u => u.id === selectedUnitId)
+                  if (idx < units.length - 1) handleSelectUnit(units[idx + 1].id)
+                }}
+                style={{ width: 24, height: 24, minWidth: 24 }}
+              />
+            </div>
           </div>
 
           {loadingDetail ? (
