@@ -59,7 +59,6 @@ class TalAdapter(AIAdapter):
         payload: dict = {
             "model": settings.TAL_MODEL,
             "messages": messages,
-            "max_tokens": 4096,
         }
 
         # Add reasoning config if enabled
@@ -96,11 +95,9 @@ class TalAdapter(AIAdapter):
                     ct = resp.headers.get("content-type", "image/png")
                     mime = ct.split(";")[0].strip()
             else:
-                p = Path(path_or_url)
-                if not p.is_absolute():
-                    from app.config import DATA_DIR
-                    p = DATA_DIR / "images" / path_or_url
-                if not p.exists():
+                from app.services.ai.gemini import _resolve_local_image
+                p = _resolve_local_image(path_or_url)
+                if p is None or not p.exists():
                     return None
                 data = p.read_bytes()
                 suffix = p.suffix.lower()

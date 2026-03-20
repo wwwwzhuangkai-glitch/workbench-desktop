@@ -45,7 +45,7 @@ class DirectLLMAdapter(AIAdapter):
                 },
                 json={
                     "model": model,
-                    "max_tokens": 2048,
+                    "max_tokens": 8192,
                     "system": system_prompt,
                     "messages": messages,
                 },

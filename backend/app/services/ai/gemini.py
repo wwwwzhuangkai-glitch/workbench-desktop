@@ -55,7 +55,6 @@ class GeminiAdapter(AIAdapter):
             contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
-                max_output_tokens=2048,
                 temperature=0.1,
             ),
         )
@@ -75,12 +74,9 @@ class GeminiAdapter(AIAdapter):
                     ct = resp.headers.get("content-type", "image/png")
                     mime = ct.split(";")[0].strip()
             else:
-                # Local file path — may be relative to static dir
-                p = Path(path_or_url)
-                if not p.is_absolute():
-                    from app.config import DATA_DIR
-                    p = DATA_DIR / "images" / path_or_url
-                if not p.exists():
+                # Resolve local file path
+                p = _resolve_local_image(path_or_url)
+                if p is None or not p.exists():
                     return None
                 data = p.read_bytes()
                 suffix = p.suffix.lower()
@@ -97,3 +93,28 @@ class GeminiAdapter(AIAdapter):
 
         except Exception:
             return None
+
+
+def _resolve_local_image(path_or_url: str) -> Optional[Path]:
+    """Resolve a local image path to an absolute filesystem path.
+
+    Handles:
+      - /static/images/jy307376/xxx.png  → backend/app/static/images/jy307376/xxx.png
+      - img307376/xxx.png                → ~/.workbench/images/img307376/xxx.png
+      - /absolute/path/to/file.png       → as-is
+    """
+    if path_or_url.startswith("/static/"):
+        # gemini.py is at app/services/ai/gemini.py
+        # .parent = app/services/ai/
+        # .parent.parent = app/services/
+        # .parent.parent.parent = app/
+        app_dir = Path(__file__).parent.parent.parent
+        return app_dir / path_or_url.lstrip("/")
+
+    p = Path(path_or_url)
+    if p.is_absolute():
+        return p
+
+    # Relative path — try under DATA_DIR/images
+    from app.config import DATA_DIR
+    return DATA_DIR / "images" / path_or_url
