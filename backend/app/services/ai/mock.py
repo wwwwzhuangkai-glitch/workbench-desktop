@@ -62,10 +62,7 @@ _MOCK_TEMPLATES = {
 class MockAIAdapter(AIAdapter):
     async def proofread(
         self,
-        stem_latex: str,
-        answer: Optional[str],
-        solution_latex: Optional[str],
-        subject: Optional[str],
+        question_text: str,
         round: str,
         image_paths: Optional[List[str]] = None,
         previous_ai_output: Optional[str] = None,
@@ -80,7 +77,7 @@ class MockAIAdapter(AIAdapter):
             k=1
         )[0]
 
-        markdown = _MOCK_TEMPLATES[conclusion].format(subject=subject or "未知学科", round=round)
+        markdown = _MOCK_TEMPLATES[conclusion].format(round=round)
 
         return AIResult(conclusion=conclusion, markdown_output=markdown)
 

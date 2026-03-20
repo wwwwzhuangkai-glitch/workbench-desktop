@@ -262,18 +262,15 @@ async def _process_result_row(
 
             previous_output = row.previous_ai_output if use_multiturn else None
 
-        # Build full question text (including sub-questions for compound)
-        full_text = _build_question_text(unit)
+        # Build COMPLETE question text (stem + options + answer + solution)
+        question_text = _build_question_text(unit)
         # Collect image paths from the unit
         image_paths = _collect_image_paths(unit)
 
         try:
             adapter = get_ai_adapter()
             ai_result = await adapter.proofread(
-                stem_latex=full_text,
-                answer=unit.answer if unit.unit_type != "compound" else None,
-                solution_latex=unit.solution_latex if unit.unit_type != "compound" else None,
-                subject=unit.subject,
+                question_text=question_text,
                 round=round_name,
                 image_paths=image_paths,
                 previous_ai_output=previous_output,
@@ -307,33 +304,78 @@ async def _run_single_result(result_id: int, use_multiturn: bool = False):
 
 
 def _build_question_text(unit) -> str:
-    """Build full question text for AI, including sub-questions for compound types."""
-    if unit.unit_type != "compound" or not unit.sub_questions:
-        # Single question — return stem as-is
-        return unit.stem_latex or ""
+    """Build COMPLETE question text for AI — nothing should be missing.
 
-    # Compound question — build comprehensive text
+    For single questions: stem + options + answer + solution
+    For compound questions: main stem + each sub-question's full data
+    """
+    if unit.unit_type == "compound" and unit.sub_questions:
+        return _build_compound_text(unit)
+    return _build_single_text(unit)
+
+
+def _build_single_text(unit) -> str:
+    """Build complete text for a single question unit."""
     parts = []
+
+    # Stem
+    stem = unit.stem_latex or ""
+    if stem:
+        parts.append(f"【题干】\n{stem}")
+
+    # Options (选项) — CRITICAL: previously missing for single questions!
+    opts = unit.options
+    if opts and isinstance(opts, dict):
+        opts_lines = []
+        for k in sorted(opts.keys()):
+            opts_lines.append(f"{k}. {opts[k]}")
+        parts.append("【选项】\n" + "\n".join(opts_lines))
+
+    # Answer
+    answer = unit.answer or ""
+    if answer:
+        parts.append(f"【答案】\n{answer}")
+
+    # Solution
+    solution = unit.solution_latex or ""
+    if solution:
+        parts.append(f"【解析】\n{solution}")
+
+    return "\n\n".join(parts)
+
+
+def _build_compound_text(unit) -> str:
+    """Build complete text for a compound question unit."""
+    parts = []
+
+    # Main stem (shared material/passage)
     if unit.stem_latex:
-        parts.append(f"题干（主干）：\n{unit.stem_latex}")
+        parts.append(f"【主干题干】\n{unit.stem_latex}")
 
-    for i, sq in enumerate(unit.sub_questions):
-        parts.append(f"\n第({i+1})小题 [ID: {sq.get('thisid', '?')}]：")
+    # Each sub-question with full data
+    sub_questions = unit.sub_questions
+    for i, sq in enumerate(sub_questions):
+        sq_parts = [f"---\n第({i+1})小题 [ID: {sq.get('thisid', '?')}]："]
+
         if sq.get("stem_latex"):
-            parts.append(f"题干：{sq['stem_latex']}")
+            sq_parts.append(f"【题干】\n{sq['stem_latex']}")
 
-        # Options (for choice questions)
+        # Options
         opts = sq.get("options")
         if opts and isinstance(opts, dict):
+            opts_lines = []
             for k in sorted(opts.keys()):
-                parts.append(f"  {k}. {opts[k]}")
+                opts_lines.append(f"{k}. {opts[k]}")
+            sq_parts.append("【选项】\n" + "\n".join(opts_lines))
 
         if sq.get("answer"):
-            parts.append(f"答案：{sq['answer']}")
+            sq_parts.append(f"【答案】\n{sq['answer']}")
         if sq.get("solution_latex"):
-            parts.append(f"解析：{sq['solution_latex']}")
+            sq_parts.append(f"【解析】\n{sq['solution_latex']}")
 
-    return "\n".join(parts)
+        parts.append("\n".join(sq_parts))
+
+    return "\n\n".join(parts)
 
 
 def _collect_image_paths(unit) -> list:

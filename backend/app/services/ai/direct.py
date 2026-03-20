@@ -13,26 +13,16 @@ from app.config import settings
 class DirectLLMAdapter(AIAdapter):
     async def proofread(
         self,
-        stem_latex: str,
-        answer: Optional[str],
-        solution_latex: Optional[str],
-        subject: Optional[str],
+        question_text: str,
         round: str,
         image_paths: Optional[List[str]] = None,
         previous_ai_output: Optional[str] = None,
     ) -> AIResult:
         system_prompt = settings.get_prompt_for_round(round)
 
-        user_content = (
-            f"学科：{subject}\n校次：{round}\n\n"
-            f"题干：\n{stem_latex}\n\n"
-            f"答案：{answer or '无'}\n\n"
-            f"解析：\n{solution_latex or '无'}"
-        )
-
         if settings.AI_PROVIDER == "claude":
-            return await self._call_claude(system_prompt, user_content, previous_ai_output)
-        return await self._call_openai(system_prompt, user_content, previous_ai_output)
+            return await self._call_claude(system_prompt, question_text, previous_ai_output)
+        return await self._call_openai(system_prompt, question_text, previous_ai_output)
 
     async def _call_claude(self, system_prompt: str, user_content: str, previous: Optional[str] = None) -> AIResult:
         messages = [{"role": "user", "content": user_content}]

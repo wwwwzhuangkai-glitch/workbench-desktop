@@ -43,17 +43,18 @@ class AIAdapter(ABC):
     @abstractmethod
     async def proofread(
         self,
-        stem_latex: str,
-        answer: Optional[str],
-        solution_latex: Optional[str],
-        subject: Optional[str],
+        question_text: str,
         round: str,
         image_paths: Optional[List[str]] = None,
         previous_ai_output: Optional[str] = None,
     ) -> AIResult:
         """Send a question unit (text + images) to AI for proofreading.
-        
+
         Args:
+            question_text: Complete question text including stem, options,
+                answer, and solution — built by _build_question_text().
+            round: Proofreading round name ("一校"/"二校"/"三校").
+            image_paths: Optional list of image paths/URLs.
             previous_ai_output: If provided, enables multi-turn retry where the AI
                 reviews its own previous output.
         """

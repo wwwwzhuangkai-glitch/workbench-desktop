@@ -17,22 +17,12 @@ class TalAdapter(AIAdapter):
 
     async def proofread(
         self,
-        stem_latex: str,
-        answer: Optional[str],
-        solution_latex: Optional[str],
-        subject: Optional[str],
+        question_text: str,
         round: str,
         image_paths: Optional[List[str]] = None,
         previous_ai_output: Optional[str] = None,
     ) -> AIResult:
         system_prompt = settings.get_prompt_for_round(round)
-
-        user_text = (
-            f"学科：{subject}\n校次：{round}\n\n"
-            f"题干：\n{stem_latex}\n\n"
-            f"答案：{answer or '无'}\n\n"
-            f"解析：\n{solution_latex or '无'}"
-        )
 
         # Build user content parts (multimodal: text + images)
         content_parts = []
@@ -44,8 +34,8 @@ class TalAdapter(AIAdapter):
                 if img_part:
                     content_parts.append(img_part)
 
-        # Add text
-        content_parts.append({"type": "text", "text": user_text})
+        # Add the complete question text
+        content_parts.append({"type": "text", "text": question_text})
 
         # Build messages
         messages = [
@@ -55,7 +45,7 @@ class TalAdapter(AIAdapter):
         if previous_ai_output:
             from app.config import RETRY_USER_PROMPT
             messages.extend([
-                {"role": "user", "content": content_parts if len(content_parts) > 1 else user_text},
+                {"role": "user", "content": content_parts if len(content_parts) > 1 else question_text},
                 {"role": "assistant", "content": previous_ai_output},
                 {"role": "user", "content": RETRY_USER_PROMPT},
             ])
@@ -63,7 +53,7 @@ class TalAdapter(AIAdapter):
             # If multimodal (has images), use content array; otherwise plain text
             messages.append({
                 "role": "user",
-                "content": content_parts if len(content_parts) > 1 else user_text,
+                "content": content_parts if len(content_parts) > 1 else question_text,
             })
 
         payload: dict = {

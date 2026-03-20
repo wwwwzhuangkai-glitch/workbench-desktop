@@ -15,23 +15,13 @@ from app.config import settings
 class GeminiAdapter(AIAdapter):
     async def proofread(
         self,
-        stem_latex: str,
-        answer: Optional[str],
-        solution_latex: Optional[str],
-        subject: Optional[str],
+        question_text: str,
         round: str,
         image_paths: Optional[List[str]] = None,
         # Multi-turn retry support
         previous_ai_output: Optional[str] = None,
     ) -> AIResult:
         system_prompt = settings.get_prompt_for_round(round)
-
-        user_text = (
-            f"学科：{subject}\n校次：{round}\n\n"
-            f"题干：\n{stem_latex}\n\n"
-            f"答案：{answer or '无'}\n\n"
-            f"解析：\n{solution_latex or '无'}"
-        )
 
         # Build content parts
         parts: list[types.Part] = []
@@ -43,8 +33,8 @@ class GeminiAdapter(AIAdapter):
                 if image_part:
                     parts.append(image_part)
 
-        # Add text
-        parts.append(types.Part.from_text(text=user_text))
+        # Add the complete question text
+        parts.append(types.Part.from_text(text=question_text))
 
         # Build messages
         if previous_ai_output:

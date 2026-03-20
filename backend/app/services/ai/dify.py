@@ -21,19 +21,11 @@ STATIC_DIR = Path(__file__).parent.parent.parent / "static" / "images"
 class DifyAdapter(AIAdapter):
     async def proofread(
         self,
-        stem_latex: str,
-        answer: Optional[str],
-        solution_latex: Optional[str],
-        subject: Optional[str],
+        question_text: str,
         round: str,
         image_paths: Optional[List[str]] = None,
+        previous_ai_output: Optional[str] = None,
     ) -> AIResult:
-        prompt = (
-            f"学科：{subject}\n校次：{round}\n\n"
-            f"题干：\n{stem_latex}\n\n"
-            f"答案：{answer or '无'}\n\n"
-            f"解析：\n{solution_latex or '无'}"
-        )
 
         headers = {"Authorization": f"Bearer {settings.DIFY_API_KEY}"}
         uploaded_files = []
@@ -52,7 +44,7 @@ class DifyAdapter(AIAdapter):
 
             # Step 2: Run workflow with text + images
             payload = {
-                "inputs": {"question": prompt},
+                "inputs": {"question": question_text},
                 "response_mode": "blocking",
                 "user": "workbench",
             }
