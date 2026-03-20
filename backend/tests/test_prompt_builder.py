@@ -63,7 +63,7 @@ class MockUnit:
 # ──────────────────────────────────────────────
 
 # Add backend app to path
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent.parent))
 from app.api.proofread import _build_question_text
 
 
