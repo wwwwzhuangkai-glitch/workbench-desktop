@@ -168,6 +168,12 @@ def _clean_latex_content(text: str) -> str:
         return stripped
     text = re.sub(r'\\CJKunderline\*?\{([^}]*)\}', _replace_cjk_underline, text)
     
+    # 5b. Strip other CJK/custom formatting commands → keep content
+    text = re.sub(r'\\CJKunderdot\{([^}]*)\}', r'\1', text)
+    text = re.sub(r'\\uwave\{([^}]*)\}', r'\1', text)
+    text = re.sub(r'\\wb(?:center|right)\{([^}]*)\}', r'\1', text)
+    text = re.sub(r'\\emph\{([^}]*)\}', r'\1', text)
+    
     # 6. Remove \thiszql{...} (internal metadata)
     text = re.sub(r'\\thiszql\{[^}]*\}\s*', '', text)
     
