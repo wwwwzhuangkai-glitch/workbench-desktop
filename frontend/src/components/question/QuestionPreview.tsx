@@ -75,6 +75,15 @@ export default function QuestionPreview({ unit, showSolution = true, rawMode }: 
   // ── Rendered mode ──
   const [typeLabel, typeColor] = TYPE_LABELS[unit.question_type ?? ''] ?? [unit.question_type, 'var(--color-text-muted)']
 
+  // Build display ID: for compound questions, show all sub-IDs separated by slashes
+  const displayId = unit.unit_type === 'compound' && unit.sub_questions?.length > 0
+    ? unit.sub_questions.map((sq: any) => sq.thisid).join(' / ')
+    : unit.primary_question_id
+
+  // Helper: check if a given option label is part of the answer (handles multi-select like "B,C,D")
+  const isAnswered = (answer: string | undefined, label: string) =>
+    answer?.split(',').map(s => s.trim()).includes(label) ?? false
+
   return (
     <div style={{ padding: '16px 20px' }}>
       {/* Header */}
@@ -87,7 +96,7 @@ export default function QuestionPreview({ unit, showSolution = true, rawMode }: 
         </Tag>
         {unit.subject && <Tag style={{ background: 'var(--color-bg-hover)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }}>{unit.subject}</Tag>}
         <Tag style={{ fontFamily: 'var(--font-mono)', fontSize: 11, background: 'var(--color-bg-hover)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border)' }}>
-          ID: {unit.primary_question_id}
+          ID: {displayId}
         </Tag>
       </Space>
 
@@ -114,12 +123,12 @@ export default function QuestionPreview({ unit, showSolution = true, rawMode }: 
                 gap: 8,
                 padding: '5px 10px',
                 borderRadius: 'var(--radius-sm)',
-                background: unit.answer === label ? 'var(--color-success-surface)' : 'transparent',
+                background: isAnswered(unit.answer ?? undefined, label) ? 'var(--color-success-surface)' : 'transparent',
               }}
             >
               <span style={{
                 fontWeight: 600,
-                color: unit.answer === label ? 'var(--color-success)' : 'var(--color-text-muted)',
+                color: isAnswered(unit.answer ?? undefined, label) ? 'var(--color-success)' : 'var(--color-text-muted)',
                 minWidth: 22,
               }}>
                 {label}.
@@ -151,12 +160,12 @@ export default function QuestionPreview({ unit, showSolution = true, rawMode }: 
                       style={{
                         display: 'flex', gap: 8, padding: '3px 8px',
                         borderRadius: 'var(--radius-sm)',
-                        background: sq.answer === label ? 'var(--color-success-surface)' : 'transparent',
+                        background: isAnswered(sq.answer, label) ? 'var(--color-success-surface)' : 'transparent',
                       }}
                     >
                       <span style={{
                         fontWeight: 600, minWidth: 22,
-                        color: sq.answer === label ? 'var(--color-success)' : 'var(--color-text-muted)',
+                        color: isAnswered(sq.answer, label) ? 'var(--color-success)' : 'var(--color-text-muted)',
                       }}>{label}.</span>
                       <LatexRenderer latex={text} />
                     </div>
@@ -167,7 +176,7 @@ export default function QuestionPreview({ unit, showSolution = true, rawMode }: 
               {showSolution && sq.answer && (
                 <div style={{ marginTop: 6 }}>
                   <span style={{ fontWeight: 600, color: 'var(--color-success)', fontSize: 13 }}>答案：</span>
-                  <span style={{ color: 'var(--color-text-primary)' }}>{sq.answer}</span>
+                  <LatexRenderer latex={sq.answer} />
                 </div>
               )}
               {showSolution && sq.solution_latex && (

@@ -424,6 +424,8 @@ def _parse_answer_block(content: str, results: dict):
         answer_letter = re.sub(r'\\thisid\{\d+\}', '', ans_block).strip()
         # Convert [#] separator to / for display (e.g. "which[#]that" -> "which/that")
         answer_letter = answer_letter.replace('[#]', '/').strip()
+        # Clean LaTeX spacing commands for display (e.g. \quad -> space)
+        answer_letter = re.sub(r'\\quad\b', ' ', answer_letter)
         
         # For multi-answer (wxexanswers), each answer might have its own solution
         sol = ""
