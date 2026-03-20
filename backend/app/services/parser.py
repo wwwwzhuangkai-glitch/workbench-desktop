@@ -168,12 +168,6 @@ def _clean_latex_content(text: str) -> str:
         return stripped
     text = re.sub(r'\\CJKunderline\*?\{([^}]*)\}', _replace_cjk_underline, text)
     
-    # 5b. Strip other CJK/custom formatting commands → keep content
-    text = re.sub(r'\\CJKunderdot\{([^}]*)\}', r'\1', text)
-    text = re.sub(r'\\uwave\{([^}]*)\}', r'\1', text)
-    text = re.sub(r'\\wb(?:center|right)\{([^}]*)\}', r'\1', text)
-    text = re.sub(r'\\emph\{([^}]*)\}', r'\1', text)
-    
     # 6. Remove \thiszql{...} (internal metadata)
     text = re.sub(r'\\thiszql\{[^}]*\}\s*', '', text)
     
@@ -184,8 +178,8 @@ def _clean_latex_content(text: str) -> str:
     # 8. Remove leading question numbers like "1. " or "9. " at the very start
     text = re.sub(r'^\d+\.\s+', '', text.strip())
     
-    # 9. Convert LaTeX line break \\ to actual newline
-    text = re.sub(r'\\\\\s*', '\n', text)
+    # 9. Convert LaTeX line break \\ to paragraph break (double newline for Markdown)
+    text = re.sub(r'\\\\\s*', '\n\n', text)
     
     # 10. Replace full-width spaces with normal space (preserve word boundaries)
     text = re.sub(r'\u3000+', ' ', text)
@@ -425,7 +419,7 @@ def _parse_answer_block(content: str, results: dict):
         # Convert [#] separator to / for display (e.g. "which[#]that" -> "which/that")
         answer_letter = answer_letter.replace('[#]', '/').strip()
         # Clean LaTeX spacing commands for display (e.g. \quad -> space)
-        answer_letter = re.sub(r'\\quad\b', ' ', answer_letter)
+        answer_letter = re.sub('\\\\quad(?![a-zA-Z])', ' ', answer_letter)
         
         # For multi-answer (wxexanswers), each answer might have its own solution
         sol = ""
