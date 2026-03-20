@@ -59,6 +59,7 @@ class TalAdapter(AIAdapter):
         payload: dict = {
             "model": settings.TAL_MODEL,
             "messages": messages,
+            "max_tokens": 8192,
         }
 
         # Add reasoning config if enabled
