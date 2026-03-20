@@ -14,7 +14,9 @@ router = APIRouter(prefix="/api/packages", tags=["packages"])
 
 @router.get("/", response_model=List[PackageRead])
 async def list_packages(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Package).order_by(Package.imported_at.desc()))
+    result = await db.execute(
+        select(Package).order_by(Package.subject.asc(), Package.imported_at.desc())
+    )
     return result.scalars().all()
 
 

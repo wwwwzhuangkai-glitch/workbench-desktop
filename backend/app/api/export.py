@@ -221,7 +221,8 @@ async def export_preview(
         c = it['conclusion'] or '未知'
         c_class = {'严重问题': 'severe', '轻微问题': 'minor', '无问题': 'ok'}.get(c, '')
         body_parts.append(f"<div class='item {c_class}'>")
-        body_parts.append(f"<h2>{emoji.get(c, '❓')} #{it['index']} {it['primary_id']}</h2>")
+        id_display = ' / '.join(it['all_ids']) if it['unit_type'] == 'compound' else it['primary_id']
+        body_parts.append(f"<h2>{emoji.get(c, '❓')} #{it['index']} {id_display}</h2>")
         body_parts.append(f"<p class='conclusion'>AI 结论：<strong>{c}</strong></p>")
         if it['ai_output']:
             ai_html = _md_to_html(it['ai_output'])
@@ -320,11 +321,9 @@ def _format_item(it: dict) -> list:
     lines = []
     type_label = it['question_type']
     if it['unit_type'] == 'compound':
-        id_line = f"### #{it['index']} 复合题 | 主ID: {it['primary_id']}"
-        if it['sub_ids']:
-            id_line += f" | 子题: {', '.join(it['sub_ids'])}"
+        id_line = f"### #{it['index']} 复合题 | {' / '.join(it['all_ids'])}"
     else:
-        id_line = f"### #{it['index']} {type_label} | ID: {it['primary_id']}"
+        id_line = f"### #{it['index']} {type_label} | {it['primary_id']}"
 
     lines.append(id_line)
     lines.append("")
@@ -348,9 +347,7 @@ def _format_item_full(it: dict) -> list:
     emoji = {"严重问题": "❌", "轻微问题": "⚠️", "无问题": "✅"}.get(it['conclusion'] or '', '❓')
 
     if it['unit_type'] == 'compound':
-        header = f"## #{it['index']} {emoji} 复合题 — {it['primary_id']}"
-        if it['sub_ids']:
-            header += f" ({', '.join(it['sub_ids'])})"
+        header = f"## #{it['index']} {emoji} 复合题 — {' / '.join(it['all_ids'])}"
     else:
         header = f"## #{it['index']} {emoji} {it['question_type']} — {it['primary_id']}"
 

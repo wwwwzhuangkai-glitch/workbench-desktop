@@ -2,17 +2,13 @@ import { Skeleton, Empty } from 'antd'
 import type { QuestionUnitList, ProofreadResult } from '@/api/client'
 
 const TYPE_COLORS: Record<string, string> = {
-  choice: 'var(--color-accent)',
-  fill: 'var(--color-success)',
-  essay: 'var(--color-warning)',
+  single: 'var(--color-accent)',
   compound: '#A855F7',
 }
 
 const TYPE_SHORT: Record<string, string> = {
-  choice: '选',
-  fill: '填',
-  essay: '解',
-  compound: '综',
+  single: '单',
+  compound: '复',
 }
 
 const CONCLUSION_COLORS: Record<string, string> = {

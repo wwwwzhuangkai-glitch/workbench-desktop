@@ -39,7 +39,7 @@ class SubQuestion:
 class ParsedUnit:
     primary_question_id: str
     unit_type: str          # "single" | "compound"
-    question_type: str      # "choice" | "fill" | "essay" | "compound"
+    question_type: str      # "single" | "compound"
     subject: Optional[str] = None
     module: Optional[str] = None
     stem_latex: Optional[str] = None
@@ -129,11 +129,8 @@ def _extract_options(content: str) -> Optional[dict]:
 
 
 def _detect_question_type(content: str, options: Optional[dict]) -> str:
-    if options:
-        return "choice"
-    if r'\blank' in content or r'\makebox' in content:
-        return "fill"
-    return "essay"
+    """Question type is simply 'single' — compound is set separately."""
+    return "single"
 
 
 def _clean_latex_content(text: str) -> str:
@@ -157,8 +154,19 @@ def _clean_latex_content(text: str) -> str:
     text = re.sub(r'\\examlogo\s*', '', text)
     text = re.sub(r'\\iseven\s*', '', text)
     
-    # 5. Remove \CJKunderline*{text} -> text (keep content, strip command)
-    text = re.sub(r'\\CJKunderline\*?\{([^}]*)\}', r'\1', text)
+    # 5. Handle \CJKunderline*{...} — two cases:
+    #    a) Blank markers like \CJKunderline*{　　1　　} → ____1____
+    #    b) Underlined text like \CJKunderline*{abruptly} → abruptly
+    def _replace_cjk_underline(m):
+        inner = m.group(1)
+        # Strip fullwidth spaces and check what remains
+        stripped = inner.replace('\u3000', '').strip()
+        if not stripped or stripped.isdigit():
+            # It's a blank marker (empty or just a number like "1")
+            return f'____{stripped}____' if stripped else '______'
+        # It's real underlined text — keep as-is
+        return stripped
+    text = re.sub(r'\\CJKunderline\*?\{([^}]*)\}', _replace_cjk_underline, text)
     
     # 6. Remove \thiszql{...} (internal metadata)
     text = re.sub(r'\\thiszql\{[^}]*\}\s*', '', text)
@@ -173,8 +181,8 @@ def _clean_latex_content(text: str) -> str:
     # 9. Convert LaTeX line break \\ to actual newline
     text = re.sub(r'\\\\\s*', '\n', text)
     
-    # 10. Remove full-width spaces at line start (Chinese indentation)
-    text = re.sub(r'^[\u3000]+', '', text, flags=re.MULTILINE)
+    # 10. Replace full-width spaces with normal space (preserve word boundaries)
+    text = re.sub(r'\u3000+', ' ', text)
     
     return text.strip()
 

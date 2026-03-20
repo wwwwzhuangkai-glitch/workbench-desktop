@@ -192,26 +192,38 @@ export default function ProofreadWorkbench() {
           </Tooltip>
         )}
 
-        {/* Export dropdown */}
-        {activeTask && activeTask.status === 'completed' && (
+        {/* Per-round export buttons */}
+        {tasks.filter(t => t.status === 'completed').map(t => (
           <Dropdown
+            key={t.id}
             menu={{
               items: [
                 {
                   key: 'summary',
                   label: '📋 快速摘要 (.md)',
-                  onClick: () => api.export.downloadSummary(activeTask.id),
+                  onClick: () => api.export.downloadSummary(t.id),
                 },
                 { type: 'divider' },
                 {
                   key: 'report-all',
                   label: '📄 完整报告 (.docx)',
-                  onClick: () => api.export.downloadReport(activeTask.id, 'all'),
+                  onClick: () => api.export.downloadReport(t.id, 'all'),
                 },
                 {
                   key: 'report-issues',
                   label: '📄 仅问题报告 (.docx)',
-                  onClick: () => api.export.downloadReport(activeTask.id, 'severe,minor'),
+                  onClick: () => api.export.downloadReport(t.id, 'severe,minor'),
+                },
+                { type: 'divider' },
+                {
+                  key: 'preview-all',
+                  label: '🖨️ 完整 PDF 预览',
+                  onClick: () => api.export.openPreview(t.id, 'all'),
+                },
+                {
+                  key: 'preview-issues',
+                  label: '🖨️ 仅问题 PDF 预览',
+                  onClick: () => api.export.openPreview(t.id, 'severe,minor'),
                 },
               ],
             }}
@@ -221,10 +233,10 @@ export default function ProofreadWorkbench() {
               icon={<DownloadOutlined />}
               style={{ borderRadius: 'var(--radius-pill)' }}
             >
-              导出
+              {t.round}导出
             </Button>
           </Dropdown>
-        )}
+        ))}
 
         <div style={{ flex: 1 }} />
 

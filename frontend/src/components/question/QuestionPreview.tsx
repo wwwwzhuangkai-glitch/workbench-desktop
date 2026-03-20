@@ -3,9 +3,7 @@ import type { QuestionUnit } from '@/api/client'
 import LatexRenderer from './LatexRenderer'
 
 const TYPE_LABELS: Record<string, [string, string]> = {
-  choice: ['选择题', 'var(--color-accent)'],
-  fill: ['填空题', 'var(--color-success)'],
-  essay: ['解答题', 'var(--color-warning)'],
+  single: ['单题', 'var(--color-accent)'],
   compound: ['复合题', '#A855F7'],
 }
 

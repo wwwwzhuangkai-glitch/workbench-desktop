@@ -95,8 +95,13 @@ export default function SummaryPage() {
                   { type: 'divider' },
                   {
                     key: 'preview',
-                    label: '🖨️ 预览 / 导出 PDF',
+                    label: '🖨️ 完整 PDF 预览',
                     onClick: () => api.export.openPreview(selectedTask.id),
+                  },
+                  {
+                    key: 'preview-issues',
+                    label: '🖨️ 仅问题 PDF 预览',
+                    onClick: () => api.export.openPreview(selectedTask.id, 'severe,minor'),
                   },
                 ],
               }}
